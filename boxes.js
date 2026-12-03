@@ -82,9 +82,6 @@ function renderBoxCalendar(){
   const d=dateFrom(state.date);
   days=Array.from({length:new Date(d.getFullYear(),d.getMonth()+1,0).getDate()},(_,i)=>localDate(new Date(d.getFullYear(),d.getMonth(),i+1)));
  }else days=Array.from({length:state.view==='week'?7:1},(_,i)=>plusDays(first,i));
- const n=days.length;
- const columnWidth=n>7?190:220;
- const style=`grid-template-columns:145px repeat(${n},minmax(${columnWidth}px,1fr));min-width:${145+n*columnWidth}px`;
  const rows=[
   {box:1,master:null,label:'Бокс 1',sub:'Анна, Витя'},
   {box:2,master:'danya',label:'Бокс 2',sub:'Даня'},
@@ -94,7 +91,7 @@ function renderBoxCalendar(){
  const allocatedIds=new Set(boxAllocations.map(a=>a.appointment_id));
  const missing=state.events.filter(e=>!allocatedIds.has(e.id)&&e.status!=='cancelled'&&matchesBoxFilter(e));
  const recovery=missing.length?`<section class="card" style="margin-top:16px;border-color:var(--notice-line)"><h3>Автомобили без бокса (${missing.length})</h3><p class="small">Записи сохранены, но размещение не создано. Выберите автомобиль и назначьте ему бокс. Ничего не удаляется автоматически.</p><div style="display:grid;gap:8px">${missing.map(e=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px;border:1px solid var(--line);border-radius:8px"><span><strong>${esc(e.car)}</strong><span class="small" style="display:block">${esc(e.start_at.slice(0,10))} — ${esc(e.service_end||e.end_at.slice(0,10))}</span></span><div class="actions"><button class="btn" onclick="openEditor('${esc(e.id)}')">Открыть</button><button class="btn primary" onclick="openBoxForm('','${esc(e.id)}')">Назначить бокс</button></div></div>`).join('')}</div></section>`:'';
- root.innerHTML=`<div class="calendar"><div class="grid-head" style="${style}"><div>Бокс</div>${days.map(d=>`<div>${esc(dateFrom(d).toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'}))}</div>`).join('')}</div>${rows.map(r=>`<div class="master-row" style="${style}"><div class="master-title"><strong>${r.label}</strong><span class="small">${r.sub}</span></div>${days.map(d=>boxCellHTML(r.box,d,r.master)).join('')}</div>`).join('')}</div>${recovery}`;
+ root.innerHTML=`<div class="calendar box-calendar-transposed"><table class="box-calendar-table"><colgroup><col class="date-col">${rows.map(()=>'<col>').join('')}</colgroup><thead><tr><th scope="col">Дата</th>${rows.map(r=>`<th scope="col"><strong>${r.label}</strong><span class="small">${r.sub}</span></th>`).join('')}</tr></thead><tbody>${days.map(d=>`<tr><th scope="row" class="calendar-date ${d===today?'today':''}"><strong>${esc(dateFrom(d).toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'}))}</strong></th>${rows.map(r=>`<td>${boxCellHTML(r.box,d,r.master)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${recovery}`;
 }
 async function saveInitialBox(job,box,existingId){
  if(!configured)return;
