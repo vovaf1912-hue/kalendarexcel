@@ -59,7 +59,8 @@ function filterBoxMasters(form,preferred){
  form.elements.master_id.value=chosen[0]||'anna';
 }
 
-function boxItems(box,day){return boxAllocations.filter(a=>a.box_no===box&&boxDayIn(day,a)).map(a=>({a,e:boxJob(a)})).filter(x=>x.e&&x.e.status!=='cancelled'&&matchesSearch(x.e,state.search));}
+function matchesBoxFilter(e){const masters=e.master_ids||[e.master_id];return (!ownMaster()||masters.includes(ownMaster()))&&(state.filter==='all'||masters.includes(state.filter))&&matchesSearch(e,state.search);}
+function boxItems(box,day){return boxAllocations.filter(a=>a.box_no===box&&boxDayIn(day,a)).map(a=>({a,e:boxJob(a)})).filter(x=>x.e&&x.e.status!=='cancelled'&&matchesBoxFilter(x.e));}
 // Main calendar: one row for Box 1, separate Dania/Vitya rows for Box 2.
 // Records remain tied to their existing appointment and box allocation.
 function boxCellHTML(box,day,master=null){
@@ -91,7 +92,7 @@ function renderBoxCalendar(){
   {box:3,master:null,label:'Осмотр',sub:'Без обязательного мастера'}
  ];
  const allocatedIds=new Set(boxAllocations.map(a=>a.appointment_id));
- const missing=state.events.filter(e=>!allocatedIds.has(e.id)&&e.status!=='cancelled'&&matchesSearch(e,state.search));
+ const missing=state.events.filter(e=>!allocatedIds.has(e.id)&&e.status!=='cancelled'&&matchesBoxFilter(e));
  const recovery=missing.length?`<section class="card" style="margin-top:16px;border-color:var(--notice-line)"><h3>Автомобили без бокса (${missing.length})</h3><p class="small">Записи сохранены, но размещение не создано. Выберите автомобиль и назначьте ему бокс. Ничего не удаляется автоматически.</p><div style="display:grid;gap:8px">${missing.map(e=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px;border:1px solid var(--line);border-radius:8px"><span><strong>${esc(e.car)}</strong><span class="small" style="display:block">${esc(e.start_at.slice(0,10))} — ${esc(e.service_end||e.end_at.slice(0,10))}</span></span><div class="actions"><button class="btn" onclick="openEditor('${esc(e.id)}')">Открыть</button><button class="btn primary" onclick="openBoxForm('','${esc(e.id)}')">Назначить бокс</button></div></div>`).join('')}</div></section>`:'';
  root.innerHTML=`<div class="calendar"><div class="grid-head" style="${style}"><div>Бокс</div>${days.map(d=>`<div>${esc(dateFrom(d).toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'}))}</div>`).join('')}</div>${rows.map(r=>`<div class="master-row" style="${style}"><div class="master-title"><strong>${r.label}</strong><span class="small">${r.sub}</span></div>${days.map(d=>boxCellHTML(r.box,d,r.master)).join('')}</div>`).join('')}</div>${recovery}`;
 }
